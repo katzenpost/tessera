@@ -51,7 +51,7 @@ def main : IO Unit := discard <| App.run { draw, update } 0
 
 ## Map
 
-- [Tessera/](Tessera): the library: `Widget`, `App`, `Text` and `Untrusted`, `TrustedPath`, `Consent`, `Diff`, `VT`, `Image` and the rest.
+- [Tessera/](Tessera): the library: `Widget`, `App`, `Text` and `Untrusted`, `TrustedPath`, `Consent`, `Diff`, `VT`, `Image`, `Resume` (OSC 7577) and the rest.
 - [Tessera/Tests/](Tessera/Tests): test suites, the axiom check (`Axioms.lean`) and the programs that must not compile (`Rejects.lean`).
 - [examples/Demo.lean](examples/Demo.lean): the demo, a list, a line editor and a counter.
 - [bench/](bench): benchmarks, a Lake project of their own using [LeanBench](https://github.com/alok/LeanBench).

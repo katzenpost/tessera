@@ -13,6 +13,7 @@ import Tessera.Tests.TrustedPath
 import Tessera.Tests.Consent
 import Tessera.Tests.Interactive
 import Tessera.Tests.Images
+import Tessera.Tests.Resume
 
 open Tessera.Tests
 
@@ -27,5 +28,6 @@ def main : IO UInt32 := do
     ("trusted path", TrustedPath.tests),
     ("consent", Consent.tests),
     ("interactive", Interactive.tests),
-    ("images", Images.tests)].mapM fun (n, t) => runSuite n t
+    ("images", Images.tests),
+    ("resume", Resume.tests)].mapM fun (n, t) => runSuite n t
   return if results.all id then 0 else 1

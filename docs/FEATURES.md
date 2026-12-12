@@ -41,6 +41,12 @@ each is built, and [TUI_SECURITY_GUIDELINES.md](TUI_SECURITY_GUIDELINES.md) why.
   timer ticks, and events of their own, sent from any task through the function `App.run` passes
   to `start`. Only a key, a paste or a mouse event read from the terminal carries a `UserInput`, from which come the `Designation` that opening a link needs
   and the `Confirmation` an action that cannot be undone needs.
+- **Resuming**: an application that sets `resume` names the command that brings it back, and a
+  terminal that supports [OSC 7577](https://www.superlogical.com/rex/docs/build/program-resume)
+  runs it again after the terminal restarts. Tessera reports the command whenever it changes,
+  withdraws it on a normal quit (not on an exception), and takes `OSC7577_TOKEN` out of the
+  environment at start so nothing the application runs inherits it. A process stopped and
+  continued is not reported again: Lean cannot catch SIGCONT.
 - **Proofs**: no `Text` holds an escape sequence (`VT.text_tokens_print`); a terminal reads
   Tessera's output as its own operations and nothing else (`diff_own`); and on a terminal that
   measures characters as Tessera does, drawing a frame leaves it showing that frame

@@ -53,7 +53,7 @@ def mouseRows : Msg Unit → List Nat → IO (List Nat × Bool)
 def mouseSeen (placement : Ansi.Placement) (sh : Nat) (events : List Event) : IO (List Nat) := do
   let queue ← IO.mkRef (events.map Incoming.terminal)
   let screen : Screen := { size := pure (10, sh), write := fun _ => pure (), placement }
-  (App.mk (cs := CS) (fun _ => .empty) mouseRows (fun _ => none) none true none (fun _ => [])).loop
+  (App.mk (cs := CS) (fun _ => .empty) mouseRows (fun _ => none) none true none (fun _ => []) (fun _ => none)).loop
     screen (queue.modifyGet fun | [] => (none, []) | m :: r => (some m, r)) []
 
 def tests : TestM Unit := do
