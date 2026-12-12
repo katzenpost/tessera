@@ -8,6 +8,7 @@ import Std.Sync.Channel
 import Tessera.Diff
 import Tessera.Widget
 import Tessera.Untrusted
+import Tessera.Resume
 
 /-! # Applications
 
@@ -88,6 +89,11 @@ structure App (cs : Charset) (σ ε : Type) where
   /-- The pictures shown over the frame, where it leaves room for them. They are drawn again
   whenever the frame changes, as a change to the cells under one may draw over it. -/
   pictures : σ → List Picture := fun _ => []
+  /-- The command that brings the application back after the terminal restarts, if it has one,
+  such as its own path with the session it has open: reported to a terminal that supports
+  OSC 7577 whenever it changes, and withdrawn when the application quits. A command whose
+  arguments hold control characters, or whose program is a relative path, is not reported. -/
+  resume : σ → Option Resume := fun _ => none
 
 /-- The colour depth the environment asks for: none if `NO_COLOR` is set, 24-bit if `COLORTERM`
 says so, 256 colours if `TERM` does, and 16 otherwise. -/
@@ -116,14 +122,20 @@ quit or `next` has no more. Messages already waiting, which `ready` returns with
 are all taken in before the next frame is drawn, so that a flood of them is drawn once. Returns
 the last state. -/
 partial def loop (app : App cs σ ε) (screen : Screen) (next : IO (Option (Incoming ε)))
-    (init : σ) (ready : IO (Option (Incoming ε)) := pure none) (depth : Depth := .truecolor) :
-    IO σ := do
+    (init : σ) (ready : IO (Option (Incoming ε)) := pure none) (depth : Depth := .truecolor)
+    (resumeToken : Option String := none) : IO σ := do
   let (w, sh) ← screen.size
   let frame := render init w (screen.placement.height sh)
   screen.write (redraw frame screen.placement ++ titleOutput none (app.title init) ++
-    pictureOutput (app.pictures init))
-  go init w sh frame (app.title init) (app.pictures init)
+    pictureOutput (app.pictures init) ++ (← resumeOutput none (app.resume init)))
+  go init w sh frame (app.title init) (app.pictures init) (app.resume init)
 where
+  /-- The resume report (OSC 7577), sent when the command changes, if the terminal gave a
+  token. -/
+  resumeOutput (shown new : Option Resume) : IO String :=
+    match resumeToken with
+    | some token => if shown == new then pure "" else Resume.now token new
+    | none => pure ""
   /-- The frame for `s`, in the colours the terminal shows. -/
   render (s : σ) (w h : Nat) : Buffer cs w h :=
     let frame := (app.draw s).draw w h
@@ -162,12 +174,12 @@ where
     let (s, w, sh, quit) ← step s w sh i
     if quit then return (s, w, sh, true) else drain s w sh
   go (s : σ) (w sh : Nat) (shown : Buffer cs w (screen.placement.height sh)) (title : Option (Text cs .app))
-      (pictures : List Picture) : IO σ := do
-    let some i ← next | return s
+      (pictures : List Picture) (resume : Option Resume) : IO σ := do
+    let some i ← next | quitting s resume
     let (s, w', sh', quit) ← step s w sh i
-    if quit then return s
+    if quit then return ← quitting s resume
     let (s, w', sh', quit) ← drain s w' sh'
-    if quit then return s
+    if quit then return ← quitting s resume
     let frame := render s w' (screen.placement.height sh')
     let out := if hs : w = w' ∧ sh = sh' then
         diff (cast (by rw [hs.1, hs.2]) shown) frame screen.placement
@@ -179,8 +191,15 @@ where
         anchor ++ redraw frame screen.placement
     let ps := app.pictures s
     let pics := if out.isEmpty && ps == pictures then "" else pictureOutput ps
-    screen.write (out ++ titleOutput title (app.title s) ++ pics)
-    go s w' sh' frame (app.title s) ps
+    screen.write (out ++ titleOutput title (app.title s) ++ pics ++
+      (← resumeOutput resume (app.resume s)))
+    go s w' sh' frame (app.title s) ps (app.resume s)
+  /-- A normal quit withdraws the resume report; an exception leaves it, so the terminal brings
+  the application back. -/
+  quitting (s : σ) (resume : Option Resume) : IO σ := do
+    let out ← resumeOutput resume none
+    unless out.isEmpty do screen.write out
+    return s
 
 /-- The terminal, through crossterm and standard output, with frames placed by `placement`. -/
 def terminal (placement : Ansi.Placement := .fullscreen) : IO Screen := do
@@ -200,6 +219,8 @@ is counted from the frame's first row, and one above the frame is not passed on.
 it may keep that function and call it from other tasks. -/
 def run (app : App cs σ ε) (init : σ) (start : (ε → IO Unit) → IO Unit := fun _ => pure ())
     (placement : Ansi.Placement := .fullscreen) : IO σ := do
+  -- Taken before any task starts, so nothing the application runs inherits it.
+  let resumeToken ← CrosstermFfi.takeEnv Resume.envToken
   let messages ← Std.CloseableChannel.new (α := Incoming ε)
   let send (m : Incoming ε) : IO Unit := discard <| messages.send m
   let stop ← IO.mkRef false
@@ -226,7 +247,7 @@ def run (app : App cs σ ε) (init : σ) (start : (ε → IO Unit) → IO Unit :
         send .tick
   try
     start (send ∘ .custom)
-    app.loop screen (do IO.wait (← messages.recv)) init messages.tryRecv depth
+    app.loop screen (do IO.wait (← messages.recv)) init messages.tryRecv depth resumeToken
   catch e =>
     -- Shown after the terminal is restored: filtered, as it may quote text from elsewhere.
     throw (IO.userError ("\n".intercalate ((Untrusted.lines (cs := cs) (toString e)).1.map (·.text))))
