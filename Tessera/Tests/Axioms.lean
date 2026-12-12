@@ -45,7 +45,7 @@ open Tessera Untrusted
 /-- info: 'Tessera.Untrusted.line_not_appOnly' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms line_not_appOnly
 
-/-- info: 'Tessera.Untrusted.filterChars_marksOk' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Tessera.Untrusted.filterChars_marksOk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms filterChars_marksOk
 
 /-- info: 'Tessera.Text.append' depends on axioms: [propext, Classical.choice, Quot.sound] -/

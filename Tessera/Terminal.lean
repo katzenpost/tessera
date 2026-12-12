@@ -128,8 +128,8 @@ theorem skip_skip {n : Nat} {l : List (Cell cs)} (h : wellFormed l) (m : Nat) :
       simp only [skip, ↓reduceIte, Nat.add_one_ne_zero, Nat.add_sub_cancel]
   | case4 n g s rest hn ih =>
     obtain ⟨_, hr⟩ := wellFormed_pair h
-    rw [skip.eq_3, if_neg hn, ih hr, show n.succ + m = (n + m) + 1 by omega, skip.eq_3,
-      if_neg (by omega), show n - 1 + m = n + m - 1 by omega]
+    rw [skip.eq_3, ite_eq_right hn, ih hr, show n.succ + m = (n + m) + 1 by omega, skip.eq_3,
+      ite_eq_right (by omega), show n - 1 + m = n + m - 1 by omega]
   | case5 n c rest hp ih =>
     rw [skip.eq_4 _ _ _ hp, ih (wellFormed_tail h fun g s t hc ht => hp g s t hc ht),
       show n.succ + m = (n + m) + 1 by omega, skip.eq_4 _ _ _ hp]
@@ -143,7 +143,7 @@ theorem skip_eq_drop {n : Nat} {l : List (Cell cs)} (h : wellFormed l)
   | case3 g s rest => exact absurd rfl (hd rest)
   | case4 n g s rest hn ih =>
     obtain ⟨_, hr⟩ := wellFormed_pair h
-    rw [skip.eq_3, if_neg hn]
+    rw [skip.eq_3, ite_eq_right hn]
     have : n.succ = (n - 1) + 1 + 1 := by omega
     rw [this, List.drop_succ_cons, List.drop_succ_cons] at hd ⊢
     exact ih hr hd
@@ -303,7 +303,7 @@ theorem drawRow_correct (y : Nat) (hy : y < h) (all : Bool) (R O N : List (Cell 
     simp only [st₁] at ih ⊢
     by_cases hc : (all || Cell.glyph g s != o₁ || Cell.wideRight != o₂) = true
     · -- Changed: the glyph is written, two cells wide.
-      rw [if_pos hc] at ih ⊢
+      rw [ite_eq_left hc] at ih ⊢
       have hw2 : cs.width g.char = 2 := by simpa [Glyph.wide] using hg
       have hw : em.width g.char = 2 := by rw [em.agrees g.char g.printable]; exact hw2
       have hsp : g.char ≠ ' ' := fun he => by
@@ -313,16 +313,16 @@ theorem drawRow_correct (y : Nat) (hy : y < h) (all : Bool) (R O N : List (Cell 
       apply ih (P ++ [.glyph g s, .wideRight]) hPN' hPl' hP' hns' hos'
       · exact ⟨fun p hp => by simp [DiffState.write] at hp; rw [hcur, hw, ← hp],
           fun s' hs' => by simp [DiffState.write] at hs'; rw [hsty, hs']⟩
-      · rw [hscr, Buffer.putCells_rows _ _ _ _ _ _ hy, if_pos rfl]
+      · rw [hscr, Buffer.putCells_rows _ _ _ _ _ _ hy, ite_eq_left rfl]
         simp only [hcells]
         rw [← hPl, Row.splice_prefix _ hrow hP (wellFormed_skip x hR) _ (by simp; omega),
           hPl, skip_skip hR]
         simp
       · intro y' hy' hne
-        rw [hscr, Buffer.putCells_rows _ _ _ _ _ _ hy', if_neg (Ne.symm hne)]
+        rw [hscr, Buffer.putCells_rows _ _ _ _ _ _ hy', ite_eq_right (Ne.symm hne)]
         exact hother y' hy' hne
     · -- Unchanged: the terminal already shows it.
-      rw [if_neg hc] at ih ⊢
+      rw [ite_eq_right hc] at ih ⊢
       simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, not_or, Decidable.not_not,
         Bool.not_eq_true] at hc
       obtain ⟨⟨hall, h1⟩, h2⟩ := hc
@@ -369,7 +369,7 @@ theorem drawRow_correct (y : Nat) (hy : y < h) (all : Bool) (R O N : List (Cell 
     simp only [st₁] at ih ⊢
     by_cases hc : (all || c != o) = true
     · -- Changed: one cell is written.
-      rw [if_pos hc] at ih ⊢
+      rw [ite_eq_left hc] at ih ⊢
       have step : ∀ (g : Glyph cs) (k : Nat) (s : Style), em.cells g s = [c] →
           em.width g.char = k → k = 1 →
           Sim (st.write x y g k s) (model em t0 (st.write x y g k s)) ∧
@@ -381,13 +381,13 @@ theorem drawRow_correct (y : Nat) (hy : y < h) (all : Bool) (R O N : List (Cell 
         obtain ⟨hscr, hcur, hsty⟩ := model_write em t0 st hsim x y g 1 s
         refine ⟨⟨fun p hp => by simp [DiffState.write] at hp; rw [hcur, hw, ← hp],
           fun s' hs' => by simp [DiffState.write] at hs'; rw [hsty, hs']⟩, ?_, ?_⟩
-        · rw [hscr, Buffer.putCells_rows _ _ _ _ _ _ hy, if_pos rfl]
+        · rw [hscr, Buffer.putCells_rows _ _ _ _ _ _ hy, ite_eq_left rfl]
           simp only [hcells]
           rw [← hPl, Row.splice_prefix _ hrow hP (wellFormed_skip x hR) _ (by simp; omega),
             hPl, skip_skip hR]
           simp
         · intro y' hy' hne
-          rw [hscr, Buffer.putCells_rows _ _ _ _ _ _ hy', if_neg (Ne.symm hne)]
+          rw [hscr, Buffer.putCells_rows _ _ _ _ _ _ hy', ite_eq_right (Ne.symm hne)]
           exact hother y' hy' hne
       match c, hnp, hns, hP', hPN', hPl', step, ih with
       | .wideRight, _, h, _, _, _, _, _ => simp [wellFormed] at h
@@ -410,7 +410,7 @@ theorem drawRow_correct (y : Nat) (hy : y < h) (all : Bool) (R O N : List (Cell 
         obtain ⟨h1, h2, h3⟩ := step g g.width s hcells hw (by simpa [Glyph.width] using hw1)
         exact ih (P ++ [.glyph g s]) hPN' hPl' hP' hns' hos' h1 h2 h3
     · -- Unchanged: the terminal already shows it.
-      rw [if_neg hc] at ih ⊢
+      rw [ite_eq_right hc] at ih ⊢
       simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, not_or, Decidable.not_not,
         Bool.not_eq_true] at hc
       obtain ⟨hall, hco⟩ := hc
