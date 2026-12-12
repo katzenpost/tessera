@@ -12,7 +12,7 @@ relaxedAutoImplicit = false
 [[require]]
 name = "crossterm-lean-ffi"
 git = "https://github.com/katzenpost/crossterm-lean-ffi"
-rev = "dd4f3c5b0e8af7c706b0fa6a32c76f30f2f0b543"
+rev = "151d177bd3f4f41243af6f153b2a2a0e10b94778"
 
 [[lean_lib]]
 name = "Tessera"
