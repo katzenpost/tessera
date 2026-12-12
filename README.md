@@ -61,7 +61,7 @@ def main : IO Unit := discard <| App.run { draw, update } 0
 
 ## Status
 
-Version 0.3.0, on Lean 4.35.0 (`lean-toolchain`), with crossterm-lean-ffi pinned in
+Version 0.3.0, on Lean 4.36.0 (`lean-toolchain`), with crossterm-lean-ffi pinned in
 `lakefile.toml`. No proof uses `sorry` or an axiom beyond Lean's own. The proofs are stated about
 Tessera's model of a terminal; `make vterm` checks the output, and the width of every character
 Tessera draws, against libvterm.
